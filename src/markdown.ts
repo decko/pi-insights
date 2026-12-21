@@ -64,7 +64,7 @@ export function renderMarkdownSafe(md: string): string {
     const fence = /^```/.test(raw);
     if (fence) {
       if (inCode) {
-        html.push(`<pre><code>${codeBuf.join('\n')}</code></pre>`);
+        html.push(`<figure class="copy-block"><figcaption><button type="button" class="copy-btn" data-copy-target>Copy</button></figcaption><pre><code>${codeBuf.join('\n')}</code></pre></figure>`);
         codeBuf = [];
         inCode = false;
       } else {
@@ -127,7 +127,7 @@ export function renderMarkdownSafe(md: string): string {
     paragraph.push(raw.trim());
     i++;
   }
-  if (inCode) html.push(`<pre><code>${codeBuf.join('\n')}</code></pre>`);
+  if (inCode) html.push(`<figure class="copy-block"><figcaption><button type="button" class="copy-btn" data-copy-target>Copy</button></figcaption><pre><code>${codeBuf.join('\n')}</code></pre></figure>`);
   flushParagraph();
   flushList();
   return html.join('\n');

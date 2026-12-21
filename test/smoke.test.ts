@@ -60,6 +60,11 @@ test('/insights project scope end-to-end with mocked pi', async () => {
   expect(html).toContain('Secret scan');
   expect(html).not.toContain('TOOL_OUTPUT_MARKER'); // no transcript content in report
   expect(html).not.toContain('hello TOOL_OUTPUT_MARKER');
+  expect(html).toContain('Skip to content');
+  expect(html).toContain('id="glance"');
+  expect(html).toContain('class="nav-toc"');
+  expect(html).toContain('<svg');
+  expect(html).toContain('id="copy-status"');
 
   // follow-up turn was requested (review default on)
   expect(sent.length).toBe(1);

@@ -111,7 +111,7 @@ export default function piInsightsExtension(pi: ExtensionAPI) {
         pi.sendUserMessage(
           `/insights report is ready. Read the aggregate at ${aggregatePath} and the rendered report at ${reportPath}. ` +
           `Write your findings and concrete proposed changes to ${findingsPath} as markdown (context management, compaction behavior, tool error patterns — especially MCP/subagent/browsermcp, model/thinking churn, prompt-loadout bloat, and secret-scan results). ` +
-          `Propose specific changes (AGENTS.md / CLAUDE.md / settings / new hooks or extensions / workflow) but do NOT edit anything until I approve. ` +
+          `Propose specific changes (AGENTS.md / CLAUDE.md / settings / new hooks or extensions / workflow) but do NOT edit anything until I approve. Any proposal that is code, config or a paste-in snippet MUST be a fenced code block in the findings file so it becomes a copyable card in the report. ` +
           `${advisorStep} ${renderStep}`,
         );
       } catch (error) {

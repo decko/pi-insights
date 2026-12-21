@@ -42,3 +42,10 @@ test('render-findings CLI embeds into report', () => {
   expect(out).toContain('&lt;img');
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('fenced code blocks get a copy button and stay escaped', () => {
+  const html = renderMarkdownSafe('```\n<b>x</b>\n```');
+  expect(html).toContain('class="copy-btn"');
+  expect(html).toContain('<figure class="copy-block">');
+  expect(html).toContain('&lt;b&gt;');
+});

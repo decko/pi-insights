@@ -11,6 +11,7 @@ A [pi](https://github.com/earendil-works/pi) extension adding an `/insights` com
 - Per-tool call counts, error counts and error rates — with MCP/subagent/browsermcp errors called out
 - Top sessions by token volume
 - **Possible secrets in sessions** (via `gitleaks dir --redact`), reported as redacted metadata only
+- Report: skip link + TOC, At-a-Glance (deterministic, data-derived), CSS grid cards, inline SVG day charts, light/dark via `prefers-color-scheme`, `prefers-reduced-motion` respected; fenced code blocks in findings render as copyable cards (Copy button, clipboard API + fallback)
 - Findings + concrete proposed changes (AGENTS.md / CLAUDE.md / settings / hooks / new tools) are written by the agent to `findings-<timestamp>.md` next to the report **for your approval** — nothing is edited automatically. Findings are then embedded into the HTML report itself by `src/render-findings.ts` (safe markdown render), so the single report file carries metrics + findings + optional advisor second opinion
 
 ## Install
