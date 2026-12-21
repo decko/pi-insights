@@ -7,7 +7,10 @@ import { collect } from './collector.ts';
 import { scanSecrets, type ExecFn } from './gitleaks.ts';
 import { renderReport } from './report.ts';
 import { readState, advanceState } from './state.ts';
+import { fileURLToPath } from 'node:url';
 import { parseSince, stateKey, stampForFilename, dayStamp } from './util.ts';
+
+const EXTENSION_DIR = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
 export default function piInsightsExtension(pi: ExtensionAPI) {
   const exec: ExecFn = async (command, args, options) => {
@@ -101,14 +104,15 @@ export default function piInsightsExtension(pi: ExtensionAPI) {
         }
 
         const advisorStep = advisor
-          ? 'Then call ask_advisor with a concise summary of the findings (max ~8 KiB, aggregates only — never quote transcript or tool output) and append its second opinion as a "## Second opinion (advisor)" section.'
+          ? 'Then call ask_advisor with a concise summary of the findings (max ~8 KiB, aggregates only — never quote transcript or tool output) and append its second opinion as a "## Second opinion (advisor)" section IN THE FINDINGS FILE.'
           : 'Do NOT call ask_advisor; the user declined the advisor pass.';
+        const renderStep = `FINALLY, embed the findings into the HTML report by running exactly: bun run ${EXTENSION_DIR}/src/render-findings.ts ${reportPath} ${findingsPath}`;
 
         pi.sendUserMessage(
           `/insights report is ready. Read the aggregate at ${aggregatePath} and the rendered report at ${reportPath}. ` +
           `Write your findings and concrete proposed changes to ${findingsPath} as markdown (context management, compaction behavior, tool error patterns — especially MCP/subagent/browsermcp, model/thinking churn, prompt-loadout bloat, and secret-scan results). ` +
           `Propose specific changes (AGENTS.md / CLAUDE.md / settings / new hooks or extensions / workflow) but do NOT edit anything until I approve. ` +
-          `${advisorStep}`,
+          `${advisorStep} ${renderStep}`,
         );
       } catch (error) {
         ctx.ui.notify(`/insights failed: ${(error as Error).stack ?? (error as Error).message}`, 'error');

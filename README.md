@@ -11,7 +11,7 @@ A [pi](https://github.com/earendil-works/pi) extension adding an `/insights` com
 - Per-tool call counts, error counts and error rates — with MCP/subagent/browsermcp errors called out
 - Top sessions by token volume
 - **Possible secrets in sessions** (via `gitleaks dir --redact`), reported as redacted metadata only
-- Findings + concrete proposed changes (AGENTS.md / CLAUDE.md / settings / hooks / new tools) are written by the agent to `findings-<timestamp>.md` next to the report **for your approval** — nothing is edited automatically
+- Findings + concrete proposed changes (AGENTS.md / CLAUDE.md / settings / hooks / new tools) are written by the agent to `findings-<timestamp>.md` next to the report **for your approval** — nothing is edited automatically. Findings are then embedded into the HTML report itself by `src/render-findings.ts` (safe markdown render), so the single report file carries metrics + findings + optional advisor second opinion
 
 ## Install
 
@@ -52,6 +52,7 @@ Each run writes `aggregate-<ts>.json`, `report-<ts>.html` and advances `last-run
 ```bash
 bun test        # unit + integration tests (gitleaks integration tests skip if binary missing)
 bun run typecheck
+bun run src/render-findings.ts <report.html> <findings.md>   # re-embed findings into an existing report
 ```
 
 Layout: `src/index.ts` (command), `src/collector.ts` (JSONL → aggregate), `src/gitleaks.ts` (secret scan), `src/report.ts` (HTML), `src/args.ts`, `src/state.ts`, `src/util.ts`.

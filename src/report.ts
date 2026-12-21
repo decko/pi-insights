@@ -113,7 +113,9 @@ ${hot ? `<div class="note"><strong>Errors in MCP/subagent tools:</strong><ul>${h
 ${gitleaksSection}
 
 <h2>Findings &amp; recommendations</h2>
-<p class="muted">Findings and concrete proposed changes are written to <code>findings-&lt;timestamp&gt;.md</code> next to this report by the agent after it reads the aggregate JSON. Raw transcript content is never embedded in this report.</p>
+<!--FINDINGS-->
+<p class="muted">Findings pending: run <code>/insights</code> with the review follow-up enabled, or run <code>bun run &lt;extension-dir&gt;/src/render-findings.ts this-report findings-&lt;timestamp&gt;.md</code> to embed an existing findings markdown file.</p>
+<!--/FINDINGS-->
 
 <div class="note"><strong>Privacy:</strong> this report contains aggregates and redacted metadata only — no prompts, no tool arguments, no error output. Keep it local; do not commit it. Session files were read locally and never uploaded.</div>
 <footer>pi-insights · generated locally · window since ${e(agg.window.since)}</footer>
