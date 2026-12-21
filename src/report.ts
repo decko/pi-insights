@@ -47,7 +47,7 @@ export function renderReport(agg: Aggregate): string {
     agg.gitleaks.status === 'findings'
       ? `<li><strong>${agg.gitleaks.findings.length}${agg.gitleaks.message?.startsWith('+') ? '+' : ''} possible secret(s) in transcripts</strong> — triage and rotate; see Secret scan.</li>`
       : `<li>Secret scan status: ${e(agg.gitleaks.status)}.</li>`,
-    `<li>Model churn: ${t.modelChangesMid} mid-session switch(es) (${t.modelChangesInit} session-start) across ${agg.sessionsIncluded} session(s); thinking changes: ${t.thinkingChangesMid} mid-session (${t.thinkingChangesInit} start).</li>`,
+    `<li>Model churn: ${t.modelChangesMid} mid-session switch(es) + ${t.thinkingChangesMid} thinking change(s) (${t.modelChangesInit}/${t.thinkingChangesInit} session-start) across ${agg.sessionsIncluded} session(s).</li>`,
   ].join('\n');
 
   const topRows = agg.topSessions.map((s) => row([
@@ -209,8 +209,7 @@ export function renderReport(agg: Aggregate): string {
   <div class="card"><div class="n">${humanCost(t.costTotal)}</div><div class="l">est. cost</div></div>
   <div class="card"><div class="n">${t.compactions}</div><div class="l">compactions</div></div>
   <div class="card"><div class="n">${t.toolErrors}</div><div class="l">tool errors / ${t.toolCalls} calls</div></div>
-  <div class="card"><div class="n">${t.modelChangesMid}</div><div class="l">mid-session model switches</div></div>
-  <div class="card"><div class="n">${t.thinkingChanges}</div><div class="l">thinking-level changes</div></div>
+  <div class="card"><div class="n">${t.modelChangesMid}</div><div class="l">mid-session model switches</div><div class="muted" style="font-size:0.72rem;margin-top:0.2rem">${t.modelChangesInit} at session start · thinking: ${t.thinkingChangesMid} mid / ${t.thinkingChangesInit} start</div></div>
 </div>
 
 <h2 id="activity">Daily activity</h2>
@@ -229,8 +228,6 @@ export function renderReport(agg: Aggregate): string {
   <li>${t.compactions} compaction(s), ${humanTokens(t.compactionTokensBefore)} tokens summarized; ${t.hookCompactions} from extension hooks</li>
   <li>${t.branchSummaries} branch summaries (/tree navigation)</li>
   <li>Assistant messages: ${t.assistantMessages} · user messages: ${t.userMessages}</li>
-  <li>Model switches: ${t.modelChanges} total — ${t.modelChangesInit} at session start, ${t.modelChangesMid} mid-session</li>
-  <li>Thinking-level changes: ${t.thinkingChanges} total — ${t.thinkingChangesInit} at session start, ${t.thinkingChangesMid} mid-session</li>
 </ul>
 
 <h2 id="tools">Tool calls &amp; errors</h2>
