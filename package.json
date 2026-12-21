@@ -3,8 +3,14 @@
   "version": "0.1.0",
   "description": "Pi extension: /insights command that analyzes past pi sessions for context-management, tool-usage and secret-leak signals, and renders a local HTML report.",
   "type": "module",
-  "keywords": ["pi", "pi-extension", "insights", "sessions", "audit"],
-  "license": "LicenseRef-MITNC",
+  "keywords": [
+    "pi",
+    "pi-extension",
+    "insights",
+    "sessions",
+    "audit"
+  ],
+  "license": "LicenseRef-MITNC-1.0",
   "scripts": {
     "test": "bun test",
     "typecheck": "tsc --noEmit",
@@ -19,6 +25,8 @@
     "typescript": "^5.6.0"
   },
   "pi": {
-    "extensions": ["src/index.ts"]
+    "extensions": [
+      "src/index.ts"
+    ]
   }
 }

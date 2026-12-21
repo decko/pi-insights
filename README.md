@@ -58,4 +58,4 @@ Layout: `src/index.ts` (command), `src/collector.ts` (JSONL → aggregate), `src
 
 ## License
 
-License text pending (MITNC — not yet supplied by the author). Do not redistribute until resolved.
+MIT + NO CLAUDE License (MITNC-1.0) — see [LICENSE](./LICENSE) and [mitncpulse.dev](https://mitncpulse.dev/#about). Note: MITNC excludes Anthropic/Claude as an Excluded Party; redistribution to Excluded Parties is void per Section 2.
