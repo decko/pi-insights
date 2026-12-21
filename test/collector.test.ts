@@ -111,3 +111,28 @@ test('session-start vs mid-session churn and error classes', () => {
   expect(JSON.stringify(aggregate)).not.toContain('No such file');
   expect(JSON.stringify(aggregate)).not.toContain('401');
 });
+
+test('session name from session_info is used for top sessions (project fallback)', () => {
+  fixture = makeFixture();
+  const now = Date.now();
+  const ts = new Date(now).toISOString();
+  writeSession(fixture.projectDir, [
+    { type: 'session', version: 3, id: 'named', timestamp: ts, cwd: fixture.cwd },
+    { type: 'session_info', id: 's1', parentId: null, timestamp: ts, name: 'PULP-2905 review' },
+    { type: 'message', id: 'u1', parentId: 's1', timestamp: ts, message: { role: 'user', content: 'hi', timestamp: now } },
+    { type: 'message', id: 'a1', parentId: 'u1', timestamp: ts, message: { role: 'assistant', content: [{ type: 'text', text: 'x' }], usage: { input: 10, output: 1, cacheRead: 0, cacheWrite: 0, cost: { total: 0 } }, timestamp: now } },
+  ]);
+  writeSession(fixture.projectDir, sessionEntries(fixture.cwd, now)); // unnamed
+  const { aggregate } = collect({
+    sessionsRoot: fixture.root,
+    scope: 'project',
+    cwd: fixture.cwd,
+    sinceMs: now - 86_400_000,
+    windowLabel: 'test',
+    now: new Date(now),
+  });
+  const named = aggregate.topSessions.find((s) => s.name);
+  expect(named?.name).toBe('PULP-2905 review');
+  expect(named?.project).toBe('proj-x');
+  expect(aggregate.topSessions.every((s) => s.name === 'PULP-2905 review' || s.name === undefined)).toBe(true);
+});

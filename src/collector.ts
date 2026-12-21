@@ -4,6 +4,7 @@ import { basename, dayStamp, encodeProjectDir } from './util.ts';
 
 export interface SessionStats {
   project: string;
+  sessionName?: string;
   firstTs: number;
   lastTs: number;
   userMessages: number;
@@ -61,7 +62,7 @@ export interface Aggregate {
   errorClasses: Record<string, number>;
   perDay: Array<{ day: string; tokens: number; sessions: number; errors: number }>;
   toolUsage: Array<{ tool: string; calls: number; errors: number; errorRate: number }>;
-  topSessions: Array<{ date: string; project: string; tokens: number; cost: number; compactions: number; errors: number }>;
+  topSessions: Array<{ date: string; project: string; name?: string; tokens: number; cost: number; compactions: number; errors: number }>;
   gitleaks: { status: string; findings: Array<{ ruleId: string; file: string; line?: number }>; message?: string };
 }
 
@@ -158,7 +159,7 @@ export function collectFile(file: string, sinceMs: number): SessionStats | null 
     return null;
   }
   const stats: SessionStats = {
-    project: 'unknown', firstTs: Infinity, lastTs: 0,
+    project: 'unknown', sessionName: undefined, firstTs: Infinity, lastTs: 0,
     userMessages: 0, assistantMessages: 0,
     tokensIn: 0, tokensOut: 0, cacheRead: 0, cacheWrite: 0, costTotal: 0,
     compactions: 0, compactionTokensBefore: 0, hookCompactions: 0,
@@ -185,6 +186,11 @@ export function collectFile(file: string, sinceMs: number): SessionStats | null 
     if (type === 'session') {
       const cwd = typeof entry['cwd'] === 'string' ? entry['cwd'] : '';
       if (cwd) stats.project = basename(cwd);
+      continue;
+    }
+    if (type === 'session_info') {
+      const name = typeof entry['name'] === 'string' ? entry['name'].trim() : '';
+      if (name) stats.sessionName = name; // last one wins
       continue;
     }
     if (type === 'compaction') {
@@ -284,14 +290,16 @@ export function collect(options: CollectorOptions): CollectResult {
     const d = perDay.get(day) ?? { tokens: 0, sessions: 0, errors: 0 };
     d.tokens += s.tokensIn + s.tokensOut; d.sessions += 1; d.errors += sessionToolErrors;
     perDay.set(day, d);
-    topSessions.push({
+    const topEntry: Aggregate['topSessions'][number] = {
       date: day,
       project: s.project,
       tokens: s.tokensIn + s.tokensOut,
       cost: s.costTotal,
       compactions: s.compactions,
       errors: sessionToolErrors,
-    });
+    };
+    if (s.sessionName) topEntry.name = s.sessionName;
+    topSessions.push(topEntry);
   }
   topSessions.sort((a, b) => b.tokens - a.tokens);
   const toolUsageArr = [...toolUsage.entries()]

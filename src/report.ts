@@ -50,8 +50,11 @@ export function renderReport(agg: Aggregate): string {
     `<li>Model churn: ${t.modelChangesMid} mid-session switch(es) + ${t.thinkingChangesMid} thinking change(s) (${t.modelChangesInit}/${t.thinkingChangesInit} session-start) across ${agg.sessionsIncluded} session(s).</li>`,
   ].join('\n');
 
+  const cellFor = (s: Aggregate['topSessions'][number]): string => s.name
+    ? `${e(s.name)}\n<span class="muted" style="font-size:0.75em">${e(s.project)}</span>`
+    : e(s.project);
   const topRows = agg.topSessions.map((s) => row([
-    e(s.date), e(s.project), humanTokens(s.tokens), humanCost(s.cost), String(s.compactions), String(s.errors),
+    e(s.date), cellFor(s), humanTokens(s.tokens), humanCost(s.cost), String(s.compactions), String(s.errors),
   ])).join('\n');
 
   const toolRows = agg.toolUsage.slice(0, 25).map((u) => {
@@ -220,7 +223,7 @@ export function renderReport(agg: Aggregate): string {
 </div>
 
 <h2 id="tokens">Top sessions by tokens</h2>
-<table><thead><tr><th>Date</th><th>Project</th><th>Tokens</th><th>Cost</th><th>Compactions</th><th>Tool errors</th></tr></thead>
+<table><thead><tr><th>Date</th><th>Session</th><th>Tokens</th><th>Cost</th><th>Compactions</th><th>Tool errors</th></tr></thead>
 <tbody>${topRows || '<tr><td colspan="6" class="muted">No sessions in window.</td></tr>'}</tbody></table>
 
 <h2 id="context">Compactions &amp; context</h2>
