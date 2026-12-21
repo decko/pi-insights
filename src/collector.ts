@@ -19,8 +19,13 @@ export interface SessionStats {
   branchSummaries: number;
   modelChanges: number;
   thinkingChanges: number;
+  modelChangesInit: number;
+  modelChangesMid: number;
+  thinkingChangesInit: number;
+  thinkingChangesMid: number;
   toolCalls: Record<string, number>;
   toolErrors: Record<string, number>;
+  errorClasses: Record<string, number>;
   badLines: number;
 }
 
@@ -46,9 +51,14 @@ export interface Aggregate {
     branchSummaries: number;
     modelChanges: number;
     thinkingChanges: number;
+    modelChangesInit: number;
+    modelChangesMid: number;
+    thinkingChangesInit: number;
+    thinkingChangesMid: number;
     toolCalls: number;
     toolErrors: number;
   };
+  errorClasses: Record<string, number>;
   perDay: Array<{ day: string; tokens: number; sessions: number; errors: number }>;
   toolUsage: Array<{ tool: string; calls: number; errors: number; errorRate: number }>;
   topSessions: Array<{ date: string; project: string; tokens: number; cost: number; compactions: number; errors: number }>;
@@ -58,6 +68,34 @@ export interface Aggregate {
 export interface CollectResult {
   aggregate: Aggregate;
   files: string[];
+}
+
+
+const ERROR_CLASSES: Array<[string, RegExp]> = [
+  ['not_found', /404|not found|no such|does not exist|ENOENT|no such file/i],
+  ['timeout', /timed out|timeout|deadline/i],
+  ['auth', /401|403|unauthori[sz]ed|forbidden|token expired|token|credentials/i],
+  ['validation', /400|invalid|validation|bad request|schema|argument|required/i],
+  ['rate_limit', /429|rate limit|too many requests/i],
+  ['server', /5\d\d|internal server|bad gateway|unavailable/i],
+  ['guard', /refus|blocked|denied|guard|destructive/i],
+  ['eof_resume', /eof|resume|envelope|interrupted/i],
+  ['not_zero_exit', /exit|non-zero|failed/i],
+];
+
+export function classifyToolError(text: string): string {
+  for (const [name, re] of ERROR_CLASSES) {
+    if (re.test(text)) return name;
+  }
+  return 'other';
+}
+
+function textOfContent(content: unknown): string {
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) {
+    return content.map((b) => (b && typeof b === 'object' ? String((b as Record<string, unknown>)['text'] ?? '') : '')).join(' ');
+  }
+  return '';
 }
 
 interface CollectorOptions {
@@ -125,8 +163,10 @@ export function collectFile(file: string, sinceMs: number): SessionStats | null 
     tokensIn: 0, tokensOut: 0, cacheRead: 0, cacheWrite: 0, costTotal: 0,
     compactions: 0, compactionTokensBefore: 0, hookCompactions: 0,
     branchSummaries: 0, modelChanges: 0, thinkingChanges: 0,
-    toolCalls: {}, toolErrors: {}, badLines: 0,
+    modelChangesInit: 0, modelChangesMid: 0, thinkingChangesInit: 0, thinkingChangesMid: 0,
+    toolCalls: {}, toolErrors: {}, errorClasses: {}, badLines: 0,
   };
+  let firstMessageSeen = false;
   for (const line of raw.split('\n')) {
     if (!line.trim()) continue;
     let entry: Record<string, unknown>;
@@ -154,9 +194,10 @@ export function collectFile(file: string, sinceMs: number): SessionStats | null 
       continue;
     }
     if (type === 'branch_summary') { stats.branchSummaries++; continue; }
-    if (type === 'model_change') { stats.modelChanges++; continue; }
-    if (type === 'thinking_level_change') { stats.thinkingChanges++; continue; }
+    if (type === 'model_change') { stats.modelChanges++; if (firstMessageSeen) stats.modelChangesMid++; else stats.modelChangesInit++; continue; }
+    if (type === 'thinking_level_change') { stats.thinkingChanges++; if (firstMessageSeen) stats.thinkingChangesMid++; else stats.thinkingChangesInit++; continue; }
     if (type !== 'message') continue;
+    firstMessageSeen = true;
     const message = entry['message'] as Record<string, unknown> | undefined;
     if (!message || typeof message !== 'object') continue;
     const role = message['role'];
@@ -174,7 +215,12 @@ export function collectFile(file: string, sinceMs: number): SessionStats | null 
     if (role === 'toolResult') {
       const tool = typeof message['toolName'] === 'string' ? (message['toolName'] as string) : 'unknown';
       stats.toolCalls[tool] = (stats.toolCalls[tool] ?? 0) + 1;
-      if (message['isError'] === true) stats.toolErrors[tool] = (stats.toolErrors[tool] ?? 0) + 1;
+      if (message['isError'] === true) {
+        stats.toolErrors[tool] = (stats.toolErrors[tool] ?? 0) + 1;
+        // classify into an error class; raw text never leaves this function
+        const cls = classifyToolError(textOfContent(message['content']));
+        stats.errorClasses[cls] = (stats.errorClasses[cls] ?? 0) + 1;
+      }
     }
   }
   if (stats.firstTs === Infinity) {
@@ -199,8 +245,9 @@ export function collect(options: CollectorOptions): CollectResult {
     tokensIn: 0, tokensOut: 0, cacheRead: 0, cacheWrite: 0, costTotal: 0,
     userMessages: 0, assistantMessages: 0, compactions: 0, compactionTokensBefore: 0,
     hookCompactions: 0, branchSummaries: 0, modelChanges: 0, thinkingChanges: 0,
-    toolCalls: 0, toolErrors: 0,
+    modelChangesInit: 0, modelChangesMid: 0, thinkingChangesInit: 0, thinkingChangesMid: 0, toolCalls: 0, toolErrors: 0,
   };
+  const errorClasses = new Map<string, number>();
   const toolUsage = new Map<string, { calls: number; errors: number }>();
   const perDay = new Map<string, { tokens: number; sessions: number; errors: number }>();
   const topSessions: Aggregate['topSessions'] = [];
@@ -221,6 +268,9 @@ export function collect(options: CollectorOptions): CollectResult {
     tot.compactions += s.compactions; tot.compactionTokensBefore += s.compactionTokensBefore;
     tot.hookCompactions += s.hookCompactions; tot.branchSummaries += s.branchSummaries;
     tot.modelChanges += s.modelChanges; tot.thinkingChanges += s.thinkingChanges;
+    tot.modelChangesInit += s.modelChangesInit; tot.modelChangesMid += s.modelChangesMid;
+    tot.thinkingChangesInit += s.thinkingChangesInit; tot.thinkingChangesMid += s.thinkingChangesMid;
+    for (const [cls, n] of Object.entries(s.errorClasses)) errorClasses.set(cls, (errorClasses.get(cls) ?? 0) + n);
     let sessionToolCalls = 0, sessionToolErrors = 0;
     for (const [tool, calls] of Object.entries(s.toolCalls)) {
       const errors = s.toolErrors[tool] ?? 0;
@@ -256,6 +306,7 @@ export function collect(options: CollectorOptions): CollectResult {
     sessionsExcluded: excluded,
     sessionsFailed: failed,
     totals: { ...tot, cacheHitRatio: denom === 0 ? 0 : tot.cacheRead / denom },
+    errorClasses: Object.fromEntries([...errorClasses.entries()].sort((a, b) => b[1] - a[1])),
     perDay: [...perDay.entries()].map(([day, v]) => ({ day, ...v })).sort((a, b) => a.day.localeCompare(b.day)),
     toolUsage: toolUsageArr,
     topSessions: topSessions.slice(0, 12),

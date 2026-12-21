@@ -47,7 +47,7 @@ export function renderReport(agg: Aggregate): string {
     agg.gitleaks.status === 'findings'
       ? `<li><strong>${agg.gitleaks.findings.length}${agg.gitleaks.message?.startsWith('+') ? '+' : ''} possible secret(s) in transcripts</strong> — triage and rotate; see Secret scan.</li>`
       : `<li>Secret scan status: ${e(agg.gitleaks.status)}.</li>`,
-    `<li>${t.modelChanges} model switches and ${t.thinkingChanges} thinking-level changes across ${agg.sessionsIncluded} session(s) — review Model churn in findings.</li>`,
+    `<li>Model churn: ${t.modelChangesMid} mid-session switch(es) (${t.modelChangesInit} session-start) across ${agg.sessionsIncluded} session(s); thinking changes: ${t.thinkingChangesMid} mid-session (${t.thinkingChangesInit} start).</li>`,
   ].join('\n');
 
   const topRows = agg.topSessions.map((s) => row([
@@ -162,6 +162,8 @@ export function renderReport(agg: Aggregate): string {
   .copy-btn { border: 1px solid var(--border); background: transparent; color: var(--muted); border-radius: 999px; padding: 0.2rem 0.7rem; font-size: 0.72rem; cursor: pointer; transition: color .15s ease, background .15s ease, border-color .15s ease; }
   .copy-btn:hover { color: var(--text); background: var(--accent-soft); }
   .copy-btn[data-copied="true"] { color: var(--ok); border-color: var(--ok); }
+  details.error-classes { margin: 0.25rem 0 1rem; font-size: 0.9rem; }
+  details.error-classes summary { cursor: pointer; color: var(--muted); padding: 0.25rem 0; }
   .note { background: var(--panel); border-left: 3px solid var(--accent); padding: 0.65rem 0.85rem; border-radius: 0.4rem; font-size: 0.85rem; color: var(--muted); }
   .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   footer { margin-top: 2.25rem; font-size: 0.78rem; color: var(--muted); border-top: 1px solid var(--border); padding-top: 0.75rem; display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; justify-content: space-between; }
@@ -207,7 +209,7 @@ export function renderReport(agg: Aggregate): string {
   <div class="card"><div class="n">${humanCost(t.costTotal)}</div><div class="l">est. cost</div></div>
   <div class="card"><div class="n">${t.compactions}</div><div class="l">compactions</div></div>
   <div class="card"><div class="n">${t.toolErrors}</div><div class="l">tool errors / ${t.toolCalls} calls</div></div>
-  <div class="card"><div class="n">${t.modelChanges}</div><div class="l">model switches</div></div>
+  <div class="card"><div class="n">${t.modelChangesMid}</div><div class="l">mid-session model switches</div></div>
   <div class="card"><div class="n">${t.thinkingChanges}</div><div class="l">thinking-level changes</div></div>
 </div>
 
@@ -227,6 +229,8 @@ export function renderReport(agg: Aggregate): string {
   <li>${t.compactions} compaction(s), ${humanTokens(t.compactionTokensBefore)} tokens summarized; ${t.hookCompactions} from extension hooks</li>
   <li>${t.branchSummaries} branch summaries (/tree navigation)</li>
   <li>Assistant messages: ${t.assistantMessages} · user messages: ${t.userMessages}</li>
+  <li>Model switches: ${t.modelChanges} total — ${t.modelChangesInit} at session start, ${t.modelChangesMid} mid-session</li>
+  <li>Thinking-level changes: ${t.thinkingChanges} total — ${t.thinkingChangesInit} at session start, ${t.thinkingChangesMid} mid-session</li>
 </ul>
 
 <h2 id="tools">Tool calls &amp; errors</h2>
@@ -234,6 +238,10 @@ export function renderReport(agg: Aggregate): string {
 <table><thead><tr><th>Tool</th><th>Calls</th><th>Errors</th><th>Error rate</th></tr></thead>
 <tbody>${toolRows || '<tr><td colspan="4" class="muted">No tool calls in window.</td></tr>'}</tbody></table>
 ${hot ? `<div class="note"><strong>Errors in MCP/subagent tools:</strong><ul>${hot}</ul></div>` : ''}
+${Object.keys(agg.errorClasses ?? {}).length > 0 ? `<details class="error-classes"><summary>Error classes (buckets; raw content never leaves the scanner)</summary>
+<table><thead><tr><th>Class</th><th>Count</th></tr></thead>
+<tbody>${Object.entries(agg.errorClasses).map(([cls, n]) => `<tr><td>${e(cls)}</td><td>${n}</td></tr>`).join('')}</tbody></table>
+</details>` : ''}
 
 <h2 id="secrets">Secret scan (gitleaks)</h2>
 ${gitleaksSection}
