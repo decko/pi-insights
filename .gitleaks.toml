@@ -1,0 +1,7 @@
+# Fake secrets used by fixtures/tests are allowlisted by path only.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "test fixtures contain intentionally fake keys"
+paths = ['''test/fixtures/fake-secret\.jsonl''']
